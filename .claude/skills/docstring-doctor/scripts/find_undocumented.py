@@ -31,3 +31,45 @@ def find_undocumented(tree, module_name):
             yield from visit(node, name + ".", kind == "class")
 
     yield from visit(tree, "", False)
+
+
+def python_files(paths, on_error):
+    """Yield the .py files behind each path, skipping hidden folders."""
+    for path in map(Path, paths):
+        if path.is_file():
+            yield path
+        elif path.is_dir():
+            for root, dirs, files in path.walk(on_error=on_error):
+                dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+                for name in sorted(files):
+                    if name.endswith(".py"):
+                        yield root / name
+        else:
+            on_error(f"{path}: not found")
+
+def main(paths):
+    """Print every undocumented definition and return an exit status."""
+    total = 0
+    skipped = []
+
+    def skip(problem):
+        """Report a path that couldn't be scanned."""
+        print(f"skipped: {problem}")
+        skipped.append(problem)
+
+    for path in python_files(paths, skip):
+        try:
+            tree = ast.parse(path.read_bytes(), str(path))
+        except (OSError, SyntaxError, ValueError) as error:
+            skip(f"{path}: {error}")
+            continue
+        for line, kind, name in find_undocumented(tree, path.stem):
+            print(f"{path}:{line}: {kind} {name}")
+            total += 1
+    print(f"{total} undocumented, {len(skipped)} skipped")
+    return 1 if total or skipped else 0
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit("Usage: find_undocumented.py <file or folder> ...")
+    sys.exit(main(sys.argv[1:]))
