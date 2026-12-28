@@ -3,8 +3,8 @@ name: docstring-doctor
 description: >-
   Writes and fixes Python docstrings in Google, NumPy, or Sphinx style
   with argument, return, and exception sections. Use when the user asks
-  to document, add docstrings to, or improve docstrings in a Python
-  function, class, or module.
+  to document, add docstrings to, find missing docstrings in, or improve
+  docstrings in a Python function, class, module, or package.
 ---
 
 When adding or rewriting a docstring:
